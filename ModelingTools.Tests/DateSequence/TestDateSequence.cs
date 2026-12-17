@@ -225,6 +225,34 @@ namespace ModelingTools.Tests.DateSequence
             }));
         }
 
+        /// <summary>
+        /// Verifies that rewriting the transform expressions renames the symbols they reference, and leaves
+        /// frequency names untouched.
+        /// </summary>
+        [Test]
+        public void TestReplaceTransformExpressions_RewritesEveryExpressionButFrequencyNames()
+        {
+            ModelParameterDateSequence ds = new("StrikeDate", "LastObservation", "FrequencyCoupon")
+            {
+                SkipPeriods = new ModelParameter("PlusStart"),
+                VectorReferenceExpr = "@odPlus",
+                SkipPeriodsArray = new ModelParameter("AutocallStart-1"),
+            };
+            ModelParameterDateSequence monthly = new("StrikeDate", "LastObservation", "Monthly");
+
+            ds.ReplaceTransformExpressions(expression => expression + "_1");
+            monthly.ReplaceTransformExpressions(expression => expression + "_1");
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(ds.TransformExpressions, Is.EqualTo(new[]
+                {
+                    "StrikeDate_1", "LastObservation_1", "FrequencyCoupon_1", "PlusStart_1", "@odPlus_1", "AutocallStart-1_1",
+                }));
+                Assert.That(monthly.FrequencyExpression, Is.EqualTo("Monthly"));
+            });
+        }
+
         private const string ReferencedName = "odPlus";
         private const string ReferencingName = "odFreq";
 
