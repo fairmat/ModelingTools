@@ -242,6 +242,46 @@ namespace DatesGenerator
             Convert.ToString(SkipPeriodsArray?.Expr.GetValue(0, 0), CultureInfo.InvariantCulture),
         ];
 
+        /// <inheritdoc/>
+        public void ReplaceTransformExpressions(Func<string, string> rewriteExpression)
+        {
+            ReplaceInParameter(StartDateExpression, rewriteExpression);
+            ReplaceInParameter(EndDateExpression, rewriteExpression);
+            ReplaceInParameter(SkipPeriods, rewriteExpression);
+            ReplaceInParameter(SkipPeriodsArray, rewriteExpression);
+            if (!string.IsNullOrEmpty(VectorReferenceExpr)) VectorReferenceExpr = rewriteExpression(VectorReferenceExpr);
+
+            // The frequency is either a DateFrequency name, which is never a symbol reference, or an expression.
+            if (!string.IsNullOrEmpty(FrequencyExpression) && !IsDateFrequencyName(FrequencyExpression))
+            {
+                FrequencyExpression = rewriteExpression(FrequencyExpression);
+            }
+        }
+
+        /// <summary>
+        /// Rewrites the expression held by a parameter, leaving numbers and dates untouched.
+        /// </summary>
+        private static void ReplaceInParameter(ModelParameter parameter, Func<string, string> rewriteExpression)
+        {
+            if (parameter?.Expr.GetValue(0, 0) is not string expression || expression.Length == 0) return;
+
+            string rewrittenExpression = rewriteExpression(expression);
+            if (rewrittenExpression != expression) parameter.Expr = new object[,] { { rewrittenExpression } };
+        }
+
+        private static bool IsDateFrequencyName(string value)
+        {
+            try
+            {
+                DateFrequencyUtility.ParseDateFrequency(value);
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
         /// <summary>
         /// Gets the array of dates generated in the sequence.
         /// </summary>
