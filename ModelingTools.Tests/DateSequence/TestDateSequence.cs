@@ -225,6 +225,89 @@ namespace ModelingTools.Tests.DateSequence
             }));
         }
 
+        /// <summary>
+        /// Verifies that renaming a symbol updates every expression of the sequence that references it.
+        /// </summary>
+        [Test]
+        public void TestReplaceSymbolReferences_RewritesEveryExpression()
+        {
+            ModelParameterDateSequence ds = new("a", "a+1", "a")
+            {
+                Name = "ds",
+                SkipPeriods = new ModelParameter("a-1"),
+                VectorReferenceExpr = "@a",
+                SkipPeriodsArray = new ModelParameter("2*a"),
+            };
+
+            ProjectSymbolRenamer.ReplaceSymbolReferences(CreateProjectWith(ds), "a", "b");
+
+            Assert.That(ds.TransformExpressions, Is.EqualTo(new[] { "b", "b+1", "b", "b-1", "@b", "2*b" }));
+        }
+
+        /// <summary>
+        /// Verifies that a frequency name is not mistaken for a reference to a symbol with the same name.
+        /// </summary>
+        [TestCase(DateFrequency.Monthly)]
+        [TestCase(DateFrequency.Annual)]
+        public void TestReplaceSymbolReferences_KeepsFrequencyLiteral(DateFrequency frequency)
+        {
+            ModelParameterDateSequence ds = new(new DateTime(2020, 1, 1), new DateTime(2020, 12, 1), frequency) { Name = "ds" };
+            string[] expressions = ds.TransformExpressions;
+
+            ProjectSymbolRenamer.ReplaceSymbolReferences(CreateProjectWith(ds), ds.FrequencyExpression, "b");
+
+            Assert.That(ds.TransformExpressions, Is.EqualTo(expressions));
+        }
+
+        /// <summary>
+        /// Verifies that numbers, dates and missing expressions are never passed to the rewriting function.
+        /// </summary>
+        [Test]
+        public void TestReplaceTransformExpressions_SkipsValuesAndMissingExpressions()
+        {
+            ModelParameterDateSequence ds = new(new DateTime(2020, 1, 1), new DateTime(2020, 12, 1), DateFrequency.Monthly)
+            {
+                StartDateExpression = new DateTime(2020, 1, 1),
+                EndDateExpression = new DateTime(2020, 12, 1),
+                SkipPeriodsArray = null,
+            };
+            List<string> rewritten = [];
+
+            ds.ReplaceTransformExpressions(expression =>
+            {
+                rewritten.Add(expression);
+                return expression;
+            });
+
+            Assert.That(rewritten, Is.Empty);
+        }
+
+        /// <summary>
+        /// Verifies that a sequence referencing another vector still gets its dates after that vector is renamed.
+        /// </summary>
+        [Test]
+        public void TestReplaceSymbolReferences_SequenceParsesAfterRename()
+        {
+            ProjectROV prj = CreateVectorReferenceProject(referencedAddedFirst: true, autocallStart: 4);
+            ModelParameter referenced = prj.GetModelParameter([ReferencedName]);
+
+            ProjectSymbolRenamer.ReplaceSymbolReferences(prj, ReferencedName, "renamed");
+            referenced.Name = "renamed";
+            prj.Parse();
+
+            Assert.That(prj.HasErrors, Is.False);
+            Assert.That(GetDates(prj, ReferencingName), Is.EqualTo(MonthlyDates(2020, firstMonth: 4)));
+        }
+
+        private static ProjectROV CreateProjectWith(ModelParameter symbol)
+        {
+            Document d = new();
+            ProjectROV prj = new(d);
+            d.Part.Add(prj);
+            prj.Symbols.Add(symbol);
+            return prj;
+        }
+
         private const string ReferencedName = "odPlus";
         private const string ReferencingName = "odFreq";
 

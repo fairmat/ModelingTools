@@ -695,7 +695,61 @@ namespace DatesGenerator
 
         #endregion // Overridden methods
 
+        /// <summary>
+        /// Rewrites, in place, every expression listed by <see cref="TransformExpressions"/> with the given function,
+        /// so a caller can rename the symbols they reference.
+        /// </summary>
+        /// <param name="rewriteExpression">
+        /// Maps an expression to its replacement; it is never called with null or empty text.
+        /// </param>
+        public void ReplaceTransformExpressions(Func<string, string> rewriteExpression)
+        {
+            ReplaceInParameter(StartDateExpression, rewriteExpression);
+            ReplaceInParameter(EndDateExpression, rewriteExpression);
+            if (!string.IsNullOrEmpty(FrequencyExpression) && !IsFrequencyLiteral(FrequencyExpression))
+                FrequencyExpression = rewriteExpression(FrequencyExpression);
+
+            ReplaceInParameter(SkipPeriods, rewriteExpression);
+            if (!string.IsNullOrEmpty(VectorReferenceExpr))
+                VectorReferenceExpr = rewriteExpression(VectorReferenceExpr);
+
+            ReplaceInParameter(SkipPeriodsArray, rewriteExpression);
+        }
+
         #region Helper methods
+
+        /// <summary>
+        /// Rewrites the expression held by a parameter, leaving numbers and dates untouched.
+        /// </summary>
+        /// <param name="parameter">The parameter to update; it can be null.</param>
+        /// <param name="rewriteExpression">Maps an expression to its replacement.</param>
+        private static void ReplaceInParameter(ModelParameter parameter, Func<string, string> rewriteExpression)
+        {
+            if (parameter?.Expr.GetValue(0, 0) is not string expression || expression.Length == 0)
+                return;
+
+            string rewrittenExpression = rewriteExpression(expression);
+            if (rewrittenExpression != expression)
+                parameter.Expr = new object[,] { { rewrittenExpression } };
+        }
+
+        /// <summary>
+        /// Checks whether a text is the name of a frequency, which is never a symbol reference.
+        /// </summary>
+        /// <param name="expression">The text to check.</param>
+        /// <returns>true if the text is a frequency name, false if it is an expression.</returns>
+        private static bool IsFrequencyLiteral(string expression)
+        {
+            try
+            {
+                DateFrequencyUtility.ParseDateFrequency(expression);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
 
         /// <summary>
         /// Validates the data of the object.
@@ -911,6 +965,11 @@ namespace DatesGenerator
             StartDateExpression.Description = "Start Date";
             EndDateExpression.Description = "End Date";
             SetupExportedIDs();
+
+            // Marks them as parts of the sequence: a symbol rename leaves their update to ReplaceTransformExpressions.
+            StartDateExpression.Parent = this;
+            EndDateExpression.Parent = this;
+            frequency.Parent = this;
             retVal.AddRange(new IExportable[] { this, StartDateExpression, EndDateExpression, frequency });
             return retVal;
         }
