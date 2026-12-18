@@ -31,7 +31,7 @@ namespace DatesGenerator
     {
         double func(double x)
         {
-            DateFrequency df = (DateFrequency)(int)x;
+            DateFrequency df = (DateFrequency)LegacyCast.ToInt32(x);
             return DateFrequency2YearFraction(df);
         }
 

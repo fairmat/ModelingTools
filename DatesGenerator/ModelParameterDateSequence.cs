@@ -858,9 +858,9 @@ namespace DatesGenerator
             {
                 int expId = Engine.Parser.Parse(expression);
                 double frequencyAsDouble = Engine.Parser.Evaluate(expId);
-                if ((int)frequencyAsDouble == frequencyAsDouble)
+                if (LegacyCast.ToInt32(frequencyAsDouble) == frequencyAsDouble)
                 {
-                    int enumAsInt = (int)frequencyAsDouble;
+                    int enumAsInt = LegacyCast.ToInt32(frequencyAsDouble);
                     int[] enumValues = (int[])Enum.GetValues(typeof(DateFrequency));
                     for (int i = 0; i < enumValues.Length; i++)
                     {
@@ -913,7 +913,7 @@ namespace DatesGenerator
 
             try
             {
-                skipPeriodsParsed = (int)SkipPeriods.V();
+                skipPeriodsParsed = LegacyCast.ToInt32(SkipPeriods.V());
             }
             catch (Exception ex)
             {
@@ -924,7 +924,7 @@ namespace DatesGenerator
             try
             {
                 double v = SkipPeriodsArray?.V() ?? 0.0f;
-                skipPeriodsArrayParsed = (int)v;
+                skipPeriodsArrayParsed = LegacyCast.ToInt32(v);
             }
             catch (Exception ex)
             {
