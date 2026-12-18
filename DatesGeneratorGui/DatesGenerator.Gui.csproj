@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net8.0-windows</TargetFrameworks>
+    <TargetFrameworks>net10.0-windows</TargetFrameworks>
     <Title>DatesGenerator.Gui</Title>
     <PackageId>$(BasePackageId).$(Title)</PackageId>
     <AssemblyTitle>$(Title)</AssemblyTitle>
@@ -35,7 +35,6 @@
     <PackageReference Include="FairmatDesktop.UI.UIBase" />
     <PackageReference Include="Mono.Addins" />
     <PackageReference Include="System.Data.DataSetExtensions" />
-    <PackageReference Include="System.Net.Http" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DatesGenerator\DatesGenerator.csproj" />
